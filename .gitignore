@@ -1,0 +1,10 @@
+﻿# build output (the published app is attached to releases, not committed)
+app/
+winui/bin/
+winui/obj/
+.vs/
+*.user
+# local Claude settings
+.claude/settings.local.json
+# notes about one PC's own drives
+.claude/skills/check-failing-drive/

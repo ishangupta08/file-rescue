@@ -1,0 +1,37 @@
+<UserControl
+    x:Class="FileRescue.WinUI.DestPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="1100" HorizontalAlignment="Left">
+            <TextBlock Text="Choose a drive" Style="{StaticResource TitleText}" />
+            <VariableSizedWrapGrid x:Name="DriveCards" Orientation="Horizontal" ItemWidth="264" ItemHeight="118" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Save into this folder" Style="{StaticResource TitleText}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="FolderBox" PlaceholderText="D:\Rescued files" TextChanged="FolderBox_TextChanged" />
+                        <Button Grid.Column="1" Content="Browse" Style="{StaticResource SecondaryButton}" Click="Browse_Click" />
+                    </Grid>
+                    <TextBlock x:Name="PreviewText" Style="{StaticResource CaptionText}" />
+                </StackPanel>
+            </Border>
+            <InfoBar x:Name="DiskWarning" IsOpen="False" IsClosable="False" Severity="Error" Title="Same physical disk as the old drive" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Is there enough room?" Style="{StaticResource TitleText}" />
+                    <Grid>
+                        <TextBlock x:Name="NeededText" Style="{StaticResource BodyText}" />
+                        <TextBlock x:Name="FreeText" Style="{StaticResource BodyText}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <ProgressBar x:Name="SpaceBar" Maximum="1" Height="6" />
+                    <TextBlock x:Name="SpaceVerdict" Style="{StaticResource BodyText}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

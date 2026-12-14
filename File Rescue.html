@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Rescue</title>
+<style>
+/* Portfolio Design System (see DESIGN.md). IBM Plex Sans from the fonts folder next to this page. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: local("IBM Plex Sans"), url("fonts/IBMPlexSans-Regular.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: local("IBM Plex Sans Medium"), url("fonts/IBMPlexSans-Medium.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: local("IBM Plex Sans SemiBold"), url("fonts/IBMPlexSans-SemiBold.ttf") format("truetype"); }
+:root {
+  /* Light: paper/100, paper/0, graphite/900, graphite/600, border/subtle, sage/600, sage/100 */
+  --bg: #f7f8f6; --panel: #ffffff; --ink: #1e2220; --muted: #4f5752; --line: #c1c6c2;
+  --accent: #4a6655; --accent-hover: #3d5547; --accent-edge: #31453a; --accent-ink: #ffffff; --accent-soft: #dce6df;
+  --edge: #1e2220; --hover: #eaece9; --rail: #1e2220; --rail-muted: #a3aca6;
+  --bad: #ab413a; --bad-soft: #f0e3e1; --good: #3b793f; --good-soft: #e0e9e0; --ai: #4a6655; --ai-soft: #dce6df;
+  --warn: #935a00; --warn-soft: #efe6da; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 8px; --shadow: none;
+}
+/* Dark: the Figma "Theme" collection, Dark mode. Applied by the theme switch in the header (System follows Windows). */
+:root[data-theme="dark"] {
+  --bg: #121514; --panel: #262c29; --ink: #e2e7e1; --muted: #a3aca6; --line: rgba(111,122,116,.4);
+  --accent: #a8c3b1; --accent-hover: #bbd1c2; --accent-edge: #96b4a0; --accent-ink: #121514; --accent-soft: #23332b;
+  --edge: #a3aca6; --hover: rgba(230,233,230,.08); --rail: #1e2220;
+  --bad: #f3a79e; --bad-soft: rgba(243,167,158,.14); --good: #a2caa2; --good-soft: rgba(162,202,162,.14); --ai: #a8c3b1; --ai-soft: #23332b;
+  --warn: #e0b587; --warn-soft: rgba(224,181,135,.14);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/22px "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--rail); color: #fff; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+header h1 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0; }
+header .sub { color: var(--rail-muted); }
+header .spacer { flex: 1; }
+header button { background: transparent; color: #fff; border-color: var(--rail-muted); box-shadow: none; }
+header button:hover:not(:disabled) { background: #2e322f; }
+header .pill { background: #262c29; color: #a8c3b1; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 500; background: var(--good-soft); color: var(--good); }
+.pill.ai { background: var(--ai-soft); color: var(--ai); }
+main { padding: 16px 20px 24px; max-width: 1500px; margin: 0 auto; }
+.banner { padding: 10px 14px; border-radius: var(--radius); margin-bottom: 14px; background: var(--warn-soft); color: var(--warn); }
+.grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 16px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; min-width: 0; }
+h2 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+h2 .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; }
+.hint { color: var(--muted); font-size: 12px; line-height: 18px; margin: 6px 0; }
+/* buttons: secondary by default (white face, ink border, hard 3px edge that the face sinks onto when pressed) */
+button { font: inherit; font-weight: 500; border: 1px solid var(--edge); background: var(--panel); color: var(--ink); padding: 8px 16px; border-radius: 4px; cursor: pointer;
+  box-shadow: 0 3px 0 var(--edge); margin-bottom: 3px; transition: transform .1s, box-shadow .1s, background-color .15s; }
+button:hover:not(:disabled) { background: var(--hover); }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; box-shadow: none; transform: translateY(3px); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 0 var(--accent-edge); }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+button.primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--accent-edge); }
+button.ai { color: var(--ai); border-color: transparent; background: transparent; box-shadow: none; }
+button.ai:hover:not(:disabled) { background: var(--hover); }
+button.ai:active:not(:disabled) { transform: none; box-shadow: none; background: var(--accent-soft); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.path { font-family: var(--mono); font-size: 13px; color: var(--muted); word-break: break-all; }
+/* tree */
+.tree { border: 1px solid var(--line); border-radius: 8px; height: 460px; overflow: auto; padding: 6px 4px; margin-top: 8px; }
+.tree ul { list-style: none; margin: 0; padding-left: 18px; }
+.tree > ul { padding-left: 0; }
+.tree .item { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }
+.tree .item.sel { background: var(--accent-soft); }
+.tree .tw { width: 18px; height: 18px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 11px; box-shadow: none; margin: 0; transform: none; }
+.tree .lbl { cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.tree .lbl.dim { color: var(--muted); font-style: italic; }
+.tree .err { color: var(--bad); font-size: 12px; padding-left: 26px; }
+.tree input { margin: 0; }
+#selInfo { font-weight: 600; margin-top: 8px; }
+/* details */
+pre.summary { margin: 0; padding: 10px; background: var(--bg); border-radius: 8px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; min-height: 92px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-top: 12px; flex-wrap: wrap; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 4px 4px 0 0; background: none; padding: 8px 14px; color: var(--muted); font-weight: 400; box-shadow: none; margin: 0; transform: none; }
+.tabs button.on { color: var(--ink); font-weight: 500; border-bottom-color: var(--accent); }
+.tabpane { display: none; height: 380px; overflow: auto; }
+.tabpane.on { display: block; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--panel); cursor: pointer; user-select: none; font-weight: 500; }
+td.num, th.num { text-align: right; }
+td.wrap { white-space: normal; min-width: 220px; }
+tr.bad td { color: var(--bad); }
+.log { font: 12px/1.5 var(--mono); white-space: pre; padding: 8px; }
+.aiout { padding: 12px 14px; white-space: pre-wrap; }
+.aiout h3, .aiout h4 { margin: 12px 0 4px; }
+.aiout .meta { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+/* bottom */
+.bottom { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 860px) { .bottom { grid-template-columns: 1fr; } }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.opts label { display: inline-flex; gap: 6px; align-items: center; }
+.go { margin-top: 16px; }
+.bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; flex: 1; min-width: 160px; }
+.bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+#status { font-weight: 600; margin-top: 8px; }
+#current { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* dialogs */
+dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--panel); color: var(--ink); width: min(860px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(18,21,20,.45); }
+dialog .body { padding: 18px 20px; max-height: 75vh; overflow: auto; }
+dialog .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+dialog h3 { margin: 0 0 10px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin-bottom: 12px; }
+.kv b { color: var(--muted); font-weight: 600; }
+pre.preview { background: var(--bg); padding: 10px; border-radius: 8px; font: 12px/1.45 var(--mono); max-height: 300px; overflow: auto; white-space: pre-wrap; }
+.field { display: grid; gap: 4px; margin: 10px 0; }
+.field input[type=password], .field select { font: inherit; padding: 6px 8px; border: 1px solid #717c75; border-radius: 4px; background: var(--panel); color: var(--ink); }
+.field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+/* light / dark switch in the header */
+.seg { display: inline-flex; border: 1px solid var(--rail-muted); border-radius: 4px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; margin: 0; box-shadow: none; transform: none; background: transparent; color: var(--rail-muted); padding: 4px 12px; font-size: 12px; line-height: 18px; }
+.seg button + button { border-left: 1px solid var(--rail-muted); }
+.seg button:hover:not(:disabled) { background: #2e322f; color: #fff; }
+.seg button[aria-pressed="true"] { background: #a8c3b1; color: #121514; }
+</style>
+<script>
+// Theme: "system" (follows Windows), "light" or "dark". Set before the page draws, so there's no flash.
+(function () {
+  const mq = matchMedia("(prefers-color-scheme: dark)");
+  let pick; try { pick = localStorage.getItem("fileRescue.theme") || "system"; } catch { pick = "system"; }
+  function apply() {
+    document.documentElement.dataset.theme = pick === "system" ? (mq.matches ? "dark" : "light") : pick;
+    document.querySelectorAll("#themeSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.theme === pick)));
+  }
+  apply();
+  mq.addEventListener("change", apply);
+  addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("#themeSeg button").forEach(b => b.addEventListener("click", () => {
+      pick = b.dataset.theme; try { localStorage.setItem("fileRescue.theme", pick); } catch { } apply();
+    }));
+    apply();
+  });
+})();
+</script>
+</head>
+<body>
+<header>
+  <h1>File Rescue</h1>
+  <span class="sub">Save folders from a failing drive</span>
+  <span class="pill" id="offlinePill">Works offline</span>
+  <span class="pill ai" id="aiPill" hidden>AI help on</span>
+  <span class="spacer"></span>
+  <span class="seg" id="themeSeg" role="group" aria-label="Colour theme"><button data-theme="system" aria-pressed="false">System</button><button data-theme="light" aria-pressed="false">Light</button><button data-theme="dark" aria-pressed="false">Dark</button></span>
+  <button id="aiSettingsBtn">AI settings</button>
+</header>
+
+<main>
+  <div class="banner" id="unsupported" hidden>
+    This page needs <b>Microsoft Edge</b> or <b>Google Chrome</b> on a computer, because it uses the browser's folder access feature. Firefox and Safari can't do this.
+    For the full version with drive health warnings and original file dates, use <b>Start File Rescue.bat</b> instead.
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2><span class="n">1</span> Choose what to rescue</h2>
+      <div class="row">
+        <button class="primary" id="pickSrc">Choose a folder or drive...</button>
+      </div>
+      <div class="path" id="srcPath"></div>
+      <p class="hint">Tick the folders to save. Click a folder's name to see what's inside.</p>
+      <div class="tree" id="tree"><p class="hint" style="padding:8px">Nothing chosen yet.</p></div>
+      <div id="selInfo">Nothing ticked yet.</div>
+    </section>
+
+    <section class="card">
+      <h2>Folder details</h2>
+      <pre class="summary" id="summary">Click a folder name on the left to see its files, sizes and types.</pre>
+      <div class="row" style="margin-top:10px">
+        <button id="healthBtn" disabled>Check these files for damage</button>
+        <button class="ai" id="aiPlanBtn" hidden>Ask AI what to save first</button>
+        <button class="ai" id="aiDiagBtn" hidden>Ask AI about damaged files</button>
+        <span class="hint" id="healthInfo">Reads a small part of each file to spot damage before you copy.</span>
+      </div>
+      <div class="tabs" id="tabs">
+        <button data-tab="files" class="on">Files</button>
+        <button data-tab="types">File types</button>
+        <button data-tab="unread">Unreadable</button>
+        <button data-tab="problems">Rescue problems</button>
+        <button data-tab="log">Activity log</button>
+        <button data-tab="ai">AI advice</button>
+      </div>
+      <div class="tabpane on" id="tab-files"><table id="filesTable"></table><p class="hint" id="filesNote"></p></div>
+      <div class="tabpane" id="tab-types"><table id="typesTable"></table></div>
+      <div class="tabpane" id="tab-unread"><table id="unreadTable"></table></div>
+      <div class="tabpane" id="tab-problems"><table id="problemsTable"></table></div>
+      <div class="tabpane" id="tab-log"><div class="log" id="log"></div></div>
+      <div class="tabpane" id="tab-ai"><div class="aiout" id="aiOut">AI features are off. Everything else here works without them.
+
+To use them, open "AI settings" at the top right and add your Claude API key. AI needs the internet; every request shows exactly what will be sent, how many tokens it uses and what it costs, and waits for your OK.</div></div>
+    </section>
+  </div>
+
+  <div class="bottom">
+    <section class="card">
+      <h2><span class="n">2</span> Choose where to save them</h2>
+      <div class="row"><button id="pickDst">Choose destination folder...</button></div>
+      <div class="path" id="dstPath">Pick a folder on a healthy drive, for example a new "Rescued Files" folder on your SSD.</div>
+    </section>
+    <section class="card">
+      <h2><span class="n">3</span> Options</h2>
+      <div class="opts">
+        <label><input type="checkbox" id="optVerify" checked> Double-check every copy</label>
+        <label><input type="checkbox" id="optRecover" checked> Rescue readable parts of damaged files</label>
+        <label><input type="checkbox" id="optRepair" checked> Repair cut-off photos and PDFs</label>
+        <label><input type="checkbox" id="optNames" checked> Fix names Windows can't use</label>
+        <label><input type="checkbox" id="optSkip" checked> Skip files already copied (resume)</label>
+      </div>
+      <p class="hint">This web version always copies (it never deletes originals). Browsers can't keep the original "date modified", so copies get today's date. The report lists the original dates.</p>
+    </section>
+  </div>
+
+  <section class="card go">
+    <div class="row">
+      <button class="primary" id="startBtn" disabled>Start rescue</button>
+      <button id="stopBtn" disabled>Stop</button>
+      <div class="bar"><div id="barFill"></div></div>
+    </div>
+    <div id="status">Ready.</div>
+    <div id="current"></div>
+  </section>
+</main>
+
+<!-- dialogs -->
+<dialog id="msgDlg"><div class="body"><h3 id="msgTitle">File Rescue</h3><div id="msgText" style="white-space:pre-wrap"></div></div>
+  <div class="foot"><button id="msgNo" hidden>No</button><button class="primary" id="msgOk">OK</button></div></dialog>
+
+<dialog id="probDlg"><div class="body"><h3>Files with problems</h3>
+  <p id="probText"></p><div style="max-height:320px;overflow:auto"><table id="probTable"></table></div></div>
+  <div class="foot"><button id="probPut">Put them with the other files</button><button class="primary" id="probKeep">Keep them in the separate folder</button></div></dialog>
+
+<dialog id="aiSetDlg"><div class="body"><h3>AI settings</h3>
+  <p class="hint">AI help is optional. Copying, damage checks and repairs never use it.<br><br>
+  When you ask for AI help, a short text summary is sent over the internet to Anthropic's Claude API: folder and file names, sizes, file types, detected problems and (for damaged files) the first 32 bytes. Whole files are never uploaded. Before each request you see the exact text, the number of tokens and the cost, and nothing is sent until you click Send.<br><br>
+  You need your own API key from console.anthropic.com. Usage is billed to that account.</p>
+  <label class="row"><input type="checkbox" id="aiOn"> <b>Turn on AI features</b></label>
+  <div class="field"><span>Claude API key</span><input type="password" id="aiKey" autocomplete="off" spellcheck="false"></div>
+  <label class="row"><input type="checkbox" id="aiRemember"> Remember the key in this browser (stored unencrypted in this browser's storage; leave off on a shared PC)</label>
+  <div class="field"><span>Model</span><select id="aiModel"></select></div>
+  <div class="field"><span>Effort - how hard Claude thinks (higher = more careful answers, more output tokens)</span>
+    <select id="aiEffort"><option>low</option><option selected>medium</option><option>high</option></select></div>
+  </div>
+  <div class="foot"><button id="aiSetCancel">Cancel</button><button class="primary" id="aiSetSave">Save</button></div></dialog>
+
+<dialog id="aiConfirmDlg"><div class="body"><h3>Send this to Claude?</h3>
+  <div class="kv" id="aiConfirmKv"></div>
+  <b>Exactly what will be sent:</b>
+  <pre class="preview" id="aiConfirmPreview"></pre></div>
+  <div class="foot"><button id="aiConfirmNo">Cancel</button><button class="primary" id="aiConfirmYes">Send</button></div></dialog>
+
+<script>
+"use strict";
+/* ============================================================ helpers */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function fmtSize(b) {
+  const u = ["bytes", "KB", "MB", "GB", "TB"]; let v = b, i = 0;
+  while (Math.abs(v) >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return i === 0 ? b.toLocaleString() + " bytes" : (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)) + " " + u[i];
+}
+const fmtDate = d => d ? d.toISOString().slice(0, 16).replace("T", " ") : "";
+const RESERVED = new Set("CON PRN AUX NUL COM1 COM2 COM3 COM4 COM5 COM6 COM7 COM8 COM9 LPT1 LPT2 LPT3 LPT4 LPT5 LPT6 LPT7 LPT8 LPT9".split(" "));
+function safeName(n) {
+  let r = n.replace(/[\x00-\x1f<>:"/\\|?*]/g, "_").replace(/[ .]+$/, "");
+  if (!r) r = "_unnamed";
+  if (RESERVED.has(r.split(".")[0].trimEnd().toUpperCase())) r = "_" + r;
+  return r;
+}
+const SKIP_DIRS = new Set(["system volume information", "$recycle.bin", "config.msi", "$winreagent", "$sysreset", "$windows.~bt", "$windows.~ws"]);
+const SKIP_FILES = new Set(["pagefile.sys", "swapfile.sys", "hiberfil.sys", "dumpstack.log.tmp"]);
+const CATS = {};
+[["Images", "jpg jpeg jpe jfif png gif bmp tif tiff webp heic heif avif raw cr2 cr3 nef arw dng orf rw2 psd psb svg ico"],
+ ["Videos", "mp4 mov avi mkv wmv m4v 3gp 3g2 webm flv mts m2ts mpg mpeg vob"],
+ ["Audio", "mp3 wav flac aac m4a ogg wma opus aiff"],
+ ["Documents", "pdf doc docx docm dot dotx xls xlsx xlsm xlt xltx ppt pptx pptm pot potx txt rtf odt ods odp csv md epub pages key numbers msg eml pub vsd vsdx mpp"],
+ ["Archives", "zip rar 7z tar gz tgz bz2 xz iso cab"],
+ ["3D / CAD", "sldprt sldasm slddrw step stp iges igs stl obj fbx dwg dxf 3mf blend skp bip ksp c4d max 3ds f3d ipt iam x_t sat"],
+ ["Design", "ai eps indd idml xd fig sketch afdesign afphoto cdr"],
+ ["Code / data", "py js ts html htm css cs cpp c h java json xml yaml yml ps1 bat cmd sh ipynb sql db sqlite"],
+ ["Programs", "exe msi dll sys apk appx msix jar"], ["Fonts", "ttf otf woff woff2"]]
+  .forEach(([c, l]) => l.split(" ").forEach(e => CATS["." + e] = c));
+const category = ext => CATS[ext] || "Other";
+const extOf = n => { const i = n.lastIndexOf("."); return i > 0 ? n.slice(i).toLowerCase() : ""; };
+
+let logLines = [];
+function log(s) {
+  const line = new Date().toTimeString().slice(0, 8) + "  " + s;
+  logLines.push(line);
+  const el = $("#log"); el.textContent += line + "\n";
+}
+
+function message(text, { title = "File Rescue", yesNo = false } = {}) {
+  return new Promise(res => {
+    const d = $("#msgDlg"); $("#msgTitle").textContent = title; $("#msgText").textContent = text;
+    $("#msgNo").hidden = !yesNo; $("#msgOk").textContent = yesNo ? "Yes" : "OK";
+    const done = v => { d.close(); $("#msgOk").onclick = $("#msgNo").onclick = null; res(v); };
+    $("#msgOk").onclick = () => done(true); $("#msgNo").onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+
+/* ============================================================ damage detection (same rules as the Windows app) */
+const enc = new TextEncoder();
+function eq(h, off, sig) { if (h.length < off + sig.length) return false; for (let i = 0; i < sig.length; i++) if (h[off + i] !== sig[i]) return false; return true; }
+const asc = (h, off, s) => eq(h, off, enc.encode(s));
+function find(d, pat, start = 0) {
+  if (typeof pat === "string") pat = enc.encode(pat);
+  for (let i = Math.max(0, start); i <= d.length - pat.length; i++) { let j = 0; while (j < pat.length && d[i + j] === pat[j]) j++; if (j === pat.length) return i; }
+  return -1;
+}
+const last = (d, n) => d.length - n;
+const is = (ext, list) => (" " + list + " ").includes(" " + ext + " ");
+function inspect(ext, head, tail) {
+  let headOk = true, tailOk = true, fix = "", fmt = null;
+  if (is(ext, ".jpg .jpeg .jpe .jfif")) { fmt = "JPEG photo"; headOk = eq(head, 0, [0xFF, 0xD8, 0xFF]); tailOk = find(tail, [0xFF, 0xD9]) >= 0; fix = "jpeg"; }
+  else if (ext === ".png") { fmt = "PNG image"; headOk = eq(head, 0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]); tailOk = find(tail, "IEND", last(tail, 4096)) >= 0; }
+  else if (ext === ".gif") { fmt = "GIF image"; headOk = asc(head, 0, "GIF8"); tailOk = find(tail, [0x3B], last(tail, 16)) >= 0; }
+  else if (ext === ".bmp") { fmt = "BMP image"; headOk = asc(head, 0, "BM"); }
+  else if (is(ext, ".tif .tiff")) { fmt = "TIFF image"; headOk = eq(head, 0, [0x49, 0x49, 0x2A, 0]) || eq(head, 0, [0x4D, 0x4D, 0, 0x2A]); }
+  else if (ext === ".webp") { fmt = "WebP image"; headOk = asc(head, 0, "RIFF") && asc(head, 8, "WEBP"); }
+  else if (is(ext, ".psd .psb")) { fmt = "Photoshop file"; headOk = asc(head, 0, "8BPS"); }
+  else if (is(ext, ".mp4 .m4v .m4a .mov .3gp .3g2 .heic .heif .avif")) {
+    fmt = is(ext, ".heic .heif .avif") ? "HEIC photo" : "video/audio file";
+    const box = head.length >= 8 ? String.fromCharCode(...head.slice(4, 8)) : ""; headOk = is(box, "ftyp moov mdat free wide skip pnot uuid");
+  }
+  else if (is(ext, ".mkv .webm")) { fmt = "video file"; headOk = eq(head, 0, [0x1A, 0x45, 0xDF, 0xA3]); }
+  else if (is(ext, ".avi .wav")) { fmt = ext === ".avi" ? "AVI video" : "WAV audio"; headOk = asc(head, 0, "RIFF"); }
+  else if (ext === ".mp3") { fmt = "MP3 audio"; headOk = asc(head, 0, "ID3") || (head[0] === 0xFF && (head[1] & 0xE0) === 0xE0); }
+  else if (ext === ".flac") { fmt = "FLAC audio"; headOk = asc(head, 0, "fLaC"); }
+  else if (ext === ".ogg") { fmt = "OGG audio"; headOk = asc(head, 0, "OggS"); }
+  else if (ext === ".pdf") { fmt = "PDF document"; const p = find(head, "%PDF"); headOk = p >= 0 && p < 1024; tailOk = find(tail, "%%EOF", last(tail, 4096)) >= 0; fix = "pdf"; }
+  else if (is(ext, ".zip .docx .xlsx .pptx .docm .xlsm .pptm .dotx .xltx .potx .odt .ods .odp .epub .jar .apk .xd .vsdx .3mf .kmz .cbz .idml .appx .msix")) {
+    fmt = ext === ".zip" ? "ZIP archive" : "Office/ZIP-based file"; headOk = asc(head, 0, "PK"); tailOk = find(tail, [0x50, 0x4B, 0x05, 0x06]) >= 0;
+  }
+  else if (is(ext, ".doc .xls .ppt .dot .xlt .pot .msg .vsd .pub .mpp .msi")) { fmt = "Office file"; headOk = eq(head, 0, [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]); }
+  else if (ext === ".rtf") { fmt = "RTF document"; headOk = asc(head, 0, "{\\rtf"); }
+  else if (ext === ".rar") { fmt = "RAR archive"; headOk = asc(head, 0, "Rar!"); }
+  else if (ext === ".7z") { fmt = "7-Zip archive"; headOk = eq(head, 0, [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]); }
+  else if (is(ext, ".gz .tgz")) { fmt = "GZip archive"; headOk = eq(head, 0, [0x1F, 0x8B]); }
+  else if (is(ext, ".exe .dll .sys")) { fmt = "program file"; headOk = asc(head, 0, "MZ"); }
+  else if (ext === ".ai") { fmt = "Illustrator file"; headOk = find(head, "%PDF") >= 0 || find(head, "%!PS") >= 0; }
+  else if (ext === ".eps") { fmt = "EPS file"; headOk = asc(head, 0, "%!PS") || eq(head, 0, [0xC5, 0xD0, 0xD3, 0xC6]); }
+  else if (is(ext, ".step .stp")) { fmt = "STEP CAD file"; headOk = find(head, "ISO-10303-21") >= 0; tailOk = find(tail, "END-ISO-10303-21", last(tail, 2048)) >= 0; }
+  else if (ext === ".dwg") { fmt = "DWG drawing"; headOk = asc(head, 0, "AC10"); }
+  else if (ext === ".blend") { fmt = "Blender file"; headOk = asc(head, 0, "BLENDER"); }
+  return { fmt, headOk, tailOk, fix };
+}
+const knows = ext => inspect(ext, new Uint8Array(0), new Uint8Array(0)).fmt !== null;
+function check(ext, size, head, tail) {
+  const v = { bad: false, issue: "", repairable: false, kind: "" };
+  if (!knows(ext)) return v;
+  if (size === 0) return { ...v, bad: true, issue: "The file is empty (0 bytes)" };
+  if (head.length >= 64 && head.every(b => b === 0)) return { ...v, bad: true, issue: "The start of the file is blank (zeroed), so it is damaged" };
+  const r = inspect(ext, head, tail);
+  if (!r.headOk) return { ...v, bad: true, issue: `The contents don't look like a ${r.fmt} (damaged, or it is really a different type of file)` };
+  if (!r.tailOk) return { bad: true, issue: `The end of the ${r.fmt} is missing (the file is cut short)`, repairable: !!r.fix, kind: r.fix };
+  return v;
+}
+async function readHeadTail(file) {
+  const len = file.size, tn = Math.min(len, 65600);
+  const head = new Uint8Array(await file.slice(0, Math.min(len, 4096)).arrayBuffer());
+  const tail = new Uint8Array(await file.slice(len - tn).arrayBuffer());
+  return { head, tail };
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(crc, buf) { crc = ~crc >>> 0; for (let i = 0; i < buf.length; i++) crc = CRC_T[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8); return ~crc >>> 0; }
+
+/* ============================================================ folder tree */
+const S = { srcRoot: null, srcName: "", dstRoot: null, tree: null, selected: null, scan: null, health: null, job: null, ai: { on: false, key: "", model: "claude-opus-5-5", effort: "medium", remember: false } };
+
+function makeNode(handle, name, rel, parent, filesOnly = false) {
+  return { handle, name, rel, parent, filesOnly, children: [], loaded: filesOnly, open: false, checked: false, error: "", label: name };
+}
+function nodePath(n) { return S.srcName + (n.rel ? "/" + n.rel : ""); }
+
+async function loadChildren(node) {
+  node.loaded = true; node.children = []; node.error = "";
+  const dirs = []; let files = 0, bytes = 0;
+  try {
+    for await (const [name, h] of node.handle.entries()) {
+      if (h.kind === "directory") { if (!SKIP_DIRS.has(name.toLowerCase())) dirs.push([name, h]); }
+      else if (!(node.parent === null && SKIP_FILES.has(name.toLowerCase()))) { files++; try { bytes += (await h.getFile()).size; } catch { } }
+    }
+  } catch (e) { node.error = "Can't open this folder: " + e.message; }
+  dirs.sort((a, b) => a[0].localeCompare(b[0], undefined, { sensitivity: "base" }));
+  if (files && dirs.length) {
+    const f = makeNode(node.handle, node.name, node.rel, node, true);
+    f.label = `[only the ${files.toLocaleString()} files directly in here, ${fmtSize(bytes)}]`;
+    f.checked = node.checked; node.children.push(f);
+  }
+  for (const [name, h] of dirs) { const c = makeNode(h, name, node.rel ? node.rel + "/" + name : name, node); c.checked = node.checked; node.children.push(c); }
+}
+
+function renderTree() {
+  const host = $("#tree"); host.innerHTML = "";
+  if (!S.tree) { host.innerHTML = '<p class="hint" style="padding:8px">Nothing chosen yet.</p>'; return; }
+  const ul = document.createElement("ul"); ul.appendChild(renderNode(S.tree)); host.appendChild(ul);
+  updateSelInfo();
+}
+function renderNode(n) {
+  const li = document.createElement("li");
+  const row = document.createElement("div"); row.className = "item" + (S.selected === n ? " sel" : "");
+  const tw = document.createElement("button"); tw.className = "tw"; tw.type = "button";
+  tw.textContent = n.filesOnly ? "" : (n.open ? "▾" : "▸"); tw.disabled = n.filesOnly;
+  tw.onclick = async () => { if (!n.loaded) await loadChildren(n); n.open = !n.open; renderTree(); };
+  const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = n.checked;
+  cb.onchange = () => { setChecked(n, cb.checked); renderTree(); };
+  const lbl = document.createElement("span"); lbl.className = "lbl" + (n.filesOnly ? " dim" : "");
+  lbl.textContent = n.parent === null ? `${n.label}   (tick to save everything)` : n.label;
+  if (n.parent === null) lbl.style.fontWeight = "600";
+  lbl.onclick = () => { S.selected = n; renderTree(); showDetails(n); };
+  row.append(tw, cb, lbl); li.appendChild(row);
+  if (n.open) {
+    if (n.error) { const e = document.createElement("div"); e.className = "err"; e.textContent = n.error; li.appendChild(e); }
+    if (n.children.length) { const ul = document.createElement("ul"); n.children.forEach(c => ul.appendChild(renderNode(c))); li.appendChild(ul); }
+  }
+  return li;
+}
+function setChecked(n, state) {
+  const down = (x, s) => { x.checked = s; x.children.forEach(c => down(c, s)); };
+  down(n, state);
+  if (!state) { let child = n, p = n.parent; while (p && p.checked) { p.checked = false; p.children.forEach(c => { if (c !== child) c.checked = true; }); child = p; p = p.parent; } }
+}
+function ticked() { const out = []; const walk = n => { if (n.checked) out.push(n); else n.children.forEach(walk); }; if (S.tree) walk(S.tree); return out; }
+function updateSelInfo() {
+  const t = ticked();
+  $("#selInfo").textContent = t.length ? `Ticked (${t.length}): ` + t.slice(0, 4).map(n => n.filesOnly ? "files in " + (n.name) : n.parent === null ? "everything" : n.name).join(", ") + (t.length > 4 ? ` and ${t.length - 4} more` : "") : "Nothing ticked yet.";
+  $("#startBtn").disabled = !(t.length && S.dstRoot) || !!(S.job && !S.job.done);
+}
+
+/* ============================================================ scanning + details */
+async function scanFolder(dirHandle, filesOnly, isRoot, onProgress, signal) {
+  const files = [], errors = []; let folders = 0;
+  const stack = [[dirHandle, ""]];
+  while (stack.length) {
+    if (signal.stop) break;
+    const [h, rel] = stack.pop(); folders++;
+    const subs = [];
+    try {
+      for await (const [name, c] of h.entries()) {
+        if (signal.stop) break;
+        if (c.kind === "directory") { if (!filesOnly && !SKIP_DIRS.has(name.toLowerCase())) subs.push([c, rel ? rel + "/" + name : name]); continue; }
+        if (isRoot && !rel && SKIP_FILES.has(name.toLowerCase())) continue;
+        const r = rel ? rel + "/" + name : name;
+        try {
+          const f = await c.getFile();
+          files.push({ name, rel: r, folder: rel, ext: extOf(name), size: f.size, mod: new Date(f.lastModified), fh: c, health: "", detail: "" });
+        } catch (e) { errors.push([r, e.message]); }
+        if (files.length % 250 === 0) onProgress && onProgress(files.length, folders);
+      }
+    } catch (e) { errors.push([rel || "(this folder)", e.message]); }
+    for (let i = subs.length - 1; i >= 0; i--) stack.push(subs[i]);
+  }
+  return { files, errors, folders };
+}
+
+let sortState = { col: "name", asc: true };
+async function showDetails(n) {
+  if (S.scan) S.scan.signal.stop = true;
+  if (S.health) S.health.stop = true;
+  const signal = { stop: false };
+  const scan = { node: n, signal, done: false, result: null };
+  S.scan = scan; S.health = null;
+  $("#healthBtn").disabled = true; $("#healthInfo").textContent = "Reads a small part of each file to spot damage before you copy.";
+  $("#healthInfo").style.color = "";
+  $("#summary").textContent = "Reading " + nodePath(n) + " ...";
+  const res = await scanFolder(n.handle, n.filesOnly, n.parent === null, (f, d) => { if (S.scan === scan) $("#summary").textContent = `Reading ${nodePath(n)} ...\n${f.toLocaleString()} files in ${d.toLocaleString()} folders so far`; }, signal);
+  if (S.scan !== scan) return;
+  scan.result = res; scan.done = true;
+  renderDetails();
+}
+function renderDetails() {
+  const sc = S.scan; if (!sc || !sc.done) return;
+  const { files, errors, folders } = sc.result;
+  let bytes = 0, empty = 0, odd = 0, oldest = null, newest = null, big = null;
+  for (const f of files) {
+    bytes += f.size; if (!f.size) empty++; if (safeName(f.name) !== f.name) odd++;
+    if (f.mod.getFullYear() > 1980) { if (!oldest || f.mod < oldest) oldest = f.mod; if (!newest || f.mod > newest) newest = f.mod; }
+    if (!big || f.size > big.size) big = f;
+  }
+  const L = [];
+  L.push("Folder:      " + nodePath(sc.node) + (sc.node.filesOnly ? "   (only the files directly inside)" : ""));
+  L.push(`Contents:    ${files.length.toLocaleString()} files in ${Math.max(0, folders - 1).toLocaleString()} sub-folders, ${fmtSize(bytes)} in total`);
+  if (oldest) L.push(`Dates:       last changed between ${oldest.toDateString().slice(4)} and ${newest.toDateString().slice(4)}`);
+  if (big) L.push(`Biggest:     ${big.rel} (${fmtSize(big.size)})`);
+  if (files.length) L.push(`Empty files: ${empty.toLocaleString()} (0 bytes)`);
+  const warn = [];
+  if (errors.length) warn.push(`${errors.length} places could not be read (see "Unreadable")`);
+  if (odd) warn.push(`${odd} names Windows can't use (will be renamed)`);
+  L.push("Watch out:   " + (warn.length ? warn.join("; ") : "nothing unusual in the folder listing"));
+  $("#summary").textContent = L.join("\n");
+  renderFiles();
+  // types
+  const t = new Map();
+  for (const f of files) { const k = f.ext || "(none)"; const v = t.get(k) || { n: 0, b: 0 }; v.n++; v.b += f.size; t.set(k, v); }
+  const rows = [...t.entries()].sort((a, b) => b[1].b - a[1].b);
+  $("#typesTable").innerHTML = "<tr><th>Type</th><th>Category</th><th class=num>Files</th><th class=num>Total size</th><th class=num>Share</th></tr>" +
+    rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${category(k)}</td><td class=num>${v.n.toLocaleString()}</td><td class=num>${fmtSize(v.b)}</td><td class=num>${bytes ? (100 * v.b / bytes).toFixed(1) + " %" : "-"}</td></tr>`).join("");
+  $("#unreadTable").innerHTML = errors.length ? "<tr><th>Place</th><th>Error</th></tr>" + errors.map(([p, m]) => `<tr><td>${esc(p)}</td><td class=wrap>${esc(m)}</td></tr>`).join("") : '<tr><td class="hint">Everything in this folder could be read.</td></tr>';
+  tabLabel("files", `Files (${files.length.toLocaleString()})`); tabLabel("unread", errors.length ? `Unreadable (${errors.length})` : "Unreadable");
+  $("#healthBtn").disabled = !files.length || !!(S.job && !S.job.done);
+}
+function renderFiles() {
+  const sc = S.scan; if (!sc || !sc.done) return;
+  const files = sc.result.files.slice();
+  const { col, asc } = sortState, dir = asc ? 1 : -1;
+  const rank = h => ({ "Unreadable": 0, "Damaged": 1, "Damaged (fixable)": 2, "OK": 3, "Readable": 4 }[h] ?? 5);
+  const key = { name: f => f.name.toLowerCase(), folder: f => f.folder.toLowerCase(), size: f => f.size, type: f => f.ext, cat: f => category(f.ext), mod: f => +f.mod, health: f => rank(f.health) }[col];
+  files.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+  const MAX = 2000;
+  const head = [["name", "Name"], ["folder", "In folder"], ["size", "Size", "num"], ["type", "Type"], ["cat", "Category"], ["mod", "Modified"], ["health", "Health"]]
+    .map(([k, l, c]) => `<th data-col="${k}" class="${c || ""}">${l}${sortState.col === k ? (asc ? " ▴" : " ▾") : ""}</th>`).join("");
+  $("#filesTable").innerHTML = "<tr>" + head + "</tr>" + files.slice(0, MAX).map(f => {
+    const bad = f.health.startsWith("Damaged") || f.health === "Unreadable";
+    return `<tr class="${bad ? "bad" : ""}"><td>${esc(f.name)}</td><td>${esc(f.folder)}</td><td class=num>${fmtSize(f.size)}</td><td>${esc(f.ext)}</td><td>${category(f.ext)}</td><td>${fmtDate(f.mod)}</td><td>${esc(f.health + (f.detail ? ": " + f.detail : ""))}</td></tr>`;
+  }).join("");
+  $("#filesNote").textContent = files.length > MAX ? `Showing the first ${MAX.toLocaleString()} of ${files.length.toLocaleString()} files. Click a heading to sort (e.g. Size or Health).` : "Click a heading to sort.";
+  $("#filesTable").querySelectorAll("th").forEach(th => th.onclick = () => {
+    const c = th.dataset.col; sortState = { col: c, asc: sortState.col === c ? !sortState.asc : !(c === "size" || c === "mod") }; renderFiles();
+  });
+}
+function tabLabel(id, text) { document.querySelector(`#tabs button[data-tab="${id}"]`).textContent = text; }
+function showTab(id) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
+  document.querySelectorAll(".tabpane").forEach(p => p.classList.toggle("on", p.id === "tab-" + id));
+}
+$("#tabs").onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+
+$("#healthBtn").onclick = async () => {
+  if (S.health && !S.health.done) { S.health.stop = true; return; }
+  const sc = S.scan; if (!sc || !sc.done) return;
+  const h = { stop: false, done: false, checked: 0, problems: 0 }; S.health = h;
+  $("#healthBtn").textContent = "Stop checking";
+  const files = sc.result.files.slice();
+  let lastPaint = 0;
+  for (const f of files) {
+    if (h.stop) break;
+    try {
+      const file = await f.fh.getFile();
+      const { head, tail } = await readHeadTail(file);
+      const v = check(f.ext, file.size, head, tail);
+      if (v.bad) { f.health = v.repairable ? "Damaged (fixable)" : "Damaged"; f.detail = v.issue; h.problems++; }
+      else { f.health = knows(f.ext) ? "OK" : "Readable"; f.detail = ""; }
+    } catch (e) { f.health = "Unreadable"; f.detail = e.message; h.problems++; }
+    h.checked++;
+    if (Date.now() - lastPaint > 400) { lastPaint = Date.now(); $("#healthInfo").textContent = `Checking ${h.checked.toLocaleString()} of ${files.length.toLocaleString()} files... ${h.problems} problems so far`; }
+  }
+  h.done = true; $("#healthBtn").textContent = "Check these files for damage";
+  const info = $("#healthInfo");
+  if (h.problems) { info.textContent = `Checked ${h.checked.toLocaleString()} files: ${h.problems} look damaged (red). Click the Health heading to list them first.`; info.style.color = "var(--bad)"; }
+  else { info.textContent = `Checked ${h.checked.toLocaleString()} files: no damage found.`; info.style.color = "var(--good)"; }
+  if (S.scan === sc) renderFiles();
+};
+
+/* ============================================================ picking folders */
+async function pickDir(mode) {
+  try { return await window.showDirectoryPicker({ mode }); }
+  catch (e) { if (e.name !== "AbortError") await message("The browser didn't allow that folder: " + e.message + "\n\nSome browsers refuse whole drives or system folders. In that case, choose the folders inside the drive instead."); return null; }
+}
+async function useSource(h) {
+  S.srcRoot = h; S.srcName = h.name; S.tree = makeNode(h, h.name, "", null); S.selected = null;
+  $("#srcPath").textContent = "Rescuing from: " + h.name;
+  await loadChildren(S.tree); S.tree.open = true; renderTree();
+}
+async function useDest(h) {
+  S.dstRoot = h; $("#dstPath").textContent = "Saving into: " + h.name; updateSelInfo();
+}
+$("#pickSrc").onclick = async () => { const h = await pickDir("read"); if (h) await useSource(h); };
+$("#pickDst").onclick = async () => { const h = await pickDir("readwrite"); if (h) await useDest(h); };
+
+/* ============================================================ the rescue */
+const PROBLEM_DIR = "_Problem Files";
+async function getDir(root, parts, cache) {
+  let key = "", h = root;
+  for (const p of parts) {
+    key += "/" + p;
+    if (cache.has(key)) { h = cache.get(key); continue; }
+    h = await h.getDirectoryHandle(p, { create: true }); cache.set(key, h);
+  }
+  return h;
+}
+async function existingSize(root, parts, name) {
+  try { let h = root; for (const p of parts) h = await h.getDirectoryHandle(p); return (await (await h.getFileHandle(name)).getFile()).size; } catch { return -1; }
+}
+async function copyStream(fromFH, toDir, name) {
+  const w = await (await toDir.getFileHandle(name, { create: true })).createWritable();
+  await (await fromFH.getFile()).stream().pipeTo(w);
+}
+function uniqueName(name, taken) {
+  if (!taken.has(name.toLowerCase())) { taken.add(name.toLowerCase()); return name; }
+  const i = name.lastIndexOf("."), stem = i > 0 ? name.slice(0, i) : name, ext = i > 0 ? name.slice(i) : "";
+  for (let n = 2; ; n++) { const c = `${stem} (${n})${ext}`; if (!taken.has(c.toLowerCase())) { taken.add(c.toLowerCase()); return c; } }
+}
+
+async function startRescue() {
+  const nodes = ticked();
+  if (!nodes.length || !S.dstRoot) return;
+  if (S.dstRoot && S.srcRoot && await S.dstRoot.isSameEntry(S.srcRoot)) { await message("The destination is the same folder you are rescuing from. Pick a folder on a different, healthy drive."); return; }
+  for (const n of nodes) {
+    if (n.filesOnly) continue;
+    try { const inside = await n.handle.resolve(S.dstRoot); if (inside) { await message(`The destination is inside "${nodePath(n)}", which you are rescuing. Pick a destination outside it.`); return; } } catch { }
+  }
+  const opt = { verify: $("#optVerify").checked, recover: $("#optRecover").checked, repair: $("#optRepair").checked, names: $("#optNames").checked, skip: $("#optSkip").checked };
+  const job = { stop: false, done: false, records: [], total: 0, doneBytes: 0, files: 0, filesDone: 0, copied: 0, skipped: 0, problems: 0, failed: 0, renamed: 0, started: new Date() };
+  S.job = job; logLines = []; $("#log").textContent = ""; showTab("log");
+  setBusy(true);
+  const status = t => $("#status").textContent = t;
+  try {
+    // 1. list everything
+    status("Looking through the ticked folders...");
+    const seen = new Set();
+    for (const n of nodes) {
+      if (job.stop) break;
+      log(`Looking through ${nodePath(n)}${n.filesOnly ? " (only the files directly inside)" : ""} ...`);
+      const res = await scanFolder(n.handle, n.filesOnly, n.parent === null, c => status(`Looking through the ticked folders... ${(job.records.length + c).toLocaleString()} files found`), job);
+      for (const [p, m] of res.errors) { job.records.push({ src: nodePath(n) + "/" + p, status: "Failed", problem: "Could not be read: " + m, fix: "", size: 0, done: true }); job.failed++; log(`Could not read ${p} - ${m}`); }
+      for (const f of res.files) {
+        const fullRel = n.rel ? n.rel + "/" + f.rel : f.rel;
+        if (seen.has(fullRel)) continue; seen.add(fullRel);
+        const parts = fullRel.split("/"), name = parts.pop();
+        const dirParts = [S.srcName, ...parts].map(p => opt.names ? safeName(p) : p);
+        const sname = opt.names ? safeName(name) : name;
+        job.records.push({ src: S.srcName + "/" + fullRel, fh: f.fh, ext: f.ext, size: f.size, mod: f.mod, dirParts, name: sname, renamed: sname !== name || dirParts.join("/") !== [S.srcName, ...parts].join("/"),
+          status: "", problem: "", fix: "", crc: "", bad: 0, isProblem: false, done: false, where: "" });
+        job.total += f.size;
+      }
+      log(`   found ${res.files.length.toLocaleString()} files`);
+    }
+    job.files = job.records.filter(r => !r.done).length;
+    log(`Copying ${job.files.toLocaleString()} files (${fmtSize(job.total)}) to ${S.dstRoot.name}`);
+
+    // 2. copy
+    const cache = new Map(), takenByDir = new Map();
+    const buf4k = 4096, CH = 1 << 20;
+    let lastPaint = 0;
+    const paint = () => {
+      if (Date.now() - lastPaint < 250) return; lastPaint = Date.now();
+      const pct = job.total ? 100 * job.doneBytes / job.total : 100;
+      $("#barFill").style.width = pct.toFixed(1) + "%";
+      const secs = (Date.now() - job.started) / 1000, bps = job.doneBytes / Math.max(secs, 1);
+      const eta = bps > 0 ? (job.total - job.doneBytes) / bps : 0;
+      status(`${job.filesDone.toLocaleString()} of ${job.files.toLocaleString()} files  |  ${fmtSize(job.doneBytes)} of ${fmtSize(job.total)}  |  ${fmtSize(bps)}/s, about ${eta < 60 ? "under a minute" : Math.round(eta / 60) + " min"} left  |  ${job.problems} with problems, ${job.failed} failed`);
+    };
+    for (const r of job.records) {
+      if (r.done) continue;
+      if (job.stop) break;
+      $("#current").textContent = "Now: " + r.src;
+      paint();
+      const dirKey = r.dirParts.join("/").toLowerCase();
+      if (!takenByDir.has(dirKey)) takenByDir.set(dirKey, new Set());
+      r.name = uniqueName(r.name, takenByDir.get(dirKey));
+      if (opt.skip) {
+        for (const parts of [r.dirParts, [PROBLEM_DIR, ...r.dirParts]]) {
+          const sz = await existingSize(S.dstRoot, parts, r.name);
+          if (sz >= r.size && sz - r.size <= 16) { r.status = "Already copied"; r.where = [...parts, r.name].join("/"); r.done = true; break; }
+        }
+        if (r.done) { job.skipped++; job.filesDone++; job.doneBytes += r.size; continue; }
+      }
+      try { await copyOne(r, opt, cache, job); }
+      catch (e) {
+        if (e.name === "QuotaExceededError" || /space|full/i.test(e.message)) { throw new Error("The destination drive is full."); }
+        r.status = "Failed"; r.problem = e.message; r.done = true; job.failed++; log(`FAILED   ${r.src} - ${e.message}`);
+      }
+      job.filesDone++;
+      paint();
+    }
+    lastPaint = 0; paint();
+    log(job.stop ? "Stopped by you. Press Start again later to continue - finished files will be skipped." : `Finished: ${job.copied} copied, ${job.skipped} already there, ${job.problems} with problems, ${job.failed} could not be saved`);
+  } catch (e) { job.fatal = e.message; log("STOPPED: " + e.message); }
+  // 3. problem files
+  renderProblems(job);
+  if (job.problems) { const keep = await askProblemChoice(job); await resolveProblems(job, keep); renderProblems(job); }
+  try { await writeReport(job); } catch (e) { log("Could not save the report: " + e.message); }
+  job.done = true; setBusy(false); $("#current").textContent = "";
+  const head = job.fatal ? "Rescue stopped: " + job.fatal : job.stop ? "Rescue stopped. Press Start again later to carry on." : "Rescue finished.";
+  $("#status").textContent = head;
+  if (job.problems || job.failed) showTab("problems");
+  await message(`${head}\n\nSaved: ${job.copied}\nAlready there (skipped): ${job.skipped}\nSaved, but with problems: ${job.problems}\nCould not be saved: ${job.failed}${job.renamed ? "\nRenamed (bad names): " + job.renamed : ""}\n\nA list of every file is saved in the destination folder as "${job.reportName || "Rescue report"}".`);
+}
+
+async function copyOne(r, opt, cache, job) {
+  const file = await r.fh.getFile();
+  const dir = await getDir(S.dstRoot, r.dirParts, cache);
+  const dfh = await dir.getFileHandle(r.name, { create: true });
+  const w = await dfh.createWritable();
+  let pos = 0, crc = 0, bad = 0, allZero = true; const len = file.size, CH = 1 << 20;
+  const put = u8 => { crc = crc32(crc, u8); if (allZero) for (let i = 0; i < u8.length; i++) if (u8[i]) { allZero = false; break; } job.doneBytes += u8.length; return w.write(u8); };
+  try {
+    while (pos < len) {
+      if (job.stop) throw Object.assign(new Error("stopped"), { name: "Stopped" });
+      const want = Math.min(CH, len - pos);
+      try { const u8 = new Uint8Array(await file.slice(pos, pos + want).arrayBuffer()); await put(u8); pos += u8.length; if (u8.length < want) break; continue; }
+      catch (e) { if (!opt.recover) throw new Error("Read error at byte " + pos.toLocaleString() + " (bad sector)."); }
+      if (!bad) log(`Bad sectors in ${r.src} - saving what can be read...`);
+      const end = pos + want; let streak = 0;
+      while (pos < end) {
+        const bw = Math.min(4096, end - pos);
+        let u8 = null;
+        for (let a = 0; a < 2 && !u8; a++) { try { u8 = new Uint8Array(await file.slice(pos, pos + bw).arrayBuffer()); } catch { await sleep(30); } }
+        if (u8) { await put(u8); pos += u8.length; streak = 0; }
+        else { const fill = streak >= 15 ? end - pos : bw; await put(new Uint8Array(fill)); bad += fill; pos += fill; streak++; }
+      }
+    }
+    await w.close();
+  } catch (e) { try { await w.abort(); } catch { } try { await dir.removeEntry(r.name); } catch { } if (e.name === "Stopped") { r.status = ""; return; } throw e; }
+  r.crc = crc.toString(16).padStart(8, "0"); r.bad = bad;
+  if (len > 0 && bad >= len) { await dir.removeEntry(r.name); r.status = "Failed"; r.problem = "No part of the file could be read (bad sectors)"; r.done = true; job.failed++; log(`FAILED   ${r.src} - ${r.problem}`); return; }
+  if (opt.verify) {
+    const copy = await dfh.getFile(); let c2 = 0;
+    for (let p = 0; p < copy.size; p += CH) c2 = crc32(c2, new Uint8Array(await copy.slice(p, p + CH).arrayBuffer()));
+    if (c2 !== crc) { await dir.removeEntry(r.name); throw new Error("The copy didn't match the original - the destination drive may have a problem"); }
+  }
+  const join = (a, b) => a ? a + "; " + b : b;
+  if (bad) { r.isProblem = true; r.status = "Partly recovered"; r.problem = join(r.problem, `${fmtSize(bad)} of ${fmtSize(len)} could not be read (bad sectors)`); r.fix = join(r.fix, "Saved all readable parts; the unreadable parts were filled with blanks"); }
+  if (allZero && len >= 4096 && !bad) { r.isProblem = true; r.status = "Damaged"; r.problem = join(r.problem, "The whole file is blank (all zeros) - its contents were already lost on the old drive"); r.fix = join(r.fix, "Nothing can bring it back offline"); }
+  else {
+    const { head, tail } = await readHeadTail(await dfh.getFile());
+    const v = check(r.ext, len, head, tail);
+    if (v.bad) {
+      r.isProblem = true; r.problem = join(r.problem, v.issue);
+      if (v.repairable && opt.repair) {
+        const ww = await dfh.createWritable({ keepExistingData: true }); await ww.seek(len);
+        await ww.write(v.kind === "jpeg" ? new Uint8Array([0xFF, 0xD9]) : enc.encode("\r\n%%EOF\r\n")); await ww.close();
+        r.fix = join(r.fix, v.kind === "jpeg" ? "Added the missing end-of-photo marker so it opens; the bottom of the picture may be grey" : "Added the missing end-of-file marker so PDF readers can open it; the last pages may be missing");
+        if (!r.status) r.status = "Repaired";
+      } else { if (!r.status) r.status = "Damaged"; r.fix = join(r.fix, "Can't be fixed automatically - try opening it in its own app, which may offer to repair it"); }
+    }
+  }
+  if (r.renamed) { r.fix = join(r.fix, "Renamed - the original name had characters Windows can't use"); job.renamed++; }
+  r.where = [...r.dirParts, r.name].join("/");
+  if (r.isProblem) {   // move into the problem folder for now
+    const pdir = await getDir(S.dstRoot, [PROBLEM_DIR, ...r.dirParts], cache);
+    await copyStream(dfh, pdir, r.name); await dir.removeEntry(r.name);
+    r.where = [PROBLEM_DIR, ...r.dirParts, r.name].join("/");
+    job.problems++; log(`PROBLEM  ${r.src} - ${r.problem}`);
+  } else { if (!r.status) r.status = r.renamed ? "Copied (renamed)" : "Copied"; job.copied++; }
+  r.done = true;
+}
+
+function renderProblems(job) {
+  const rows = job.records.filter(r => r.isProblem || r.status === "Failed");
+  $("#problemsTable").innerHTML = rows.length ? "<tr><th>Result</th><th>Original file</th><th>Saved as</th><th>What is wrong</th><th>What was done</th></tr>" +
+    rows.map(r => `<tr class="${r.status === "Failed" ? "bad" : ""}"><td>${esc(r.status)}</td><td>${esc(r.src)}</td><td>${esc(r.where)}</td><td class=wrap>${esc(r.problem)}</td><td class=wrap>${esc(r.fix)}</td></tr>`).join("")
+    : '<tr><td class="hint">No problems.</td></tr>';
+  tabLabel("problems", `Rescue problems (${rows.length})`);
+}
+function askProblemChoice(job) {
+  return new Promise(res => {
+    const d = $("#probDlg");
+    $("#probText").textContent = `${job.problems} files had problems that could not be fully fixed. Everything readable was saved, and for now they are in a separate folder called "${PROBLEM_DIR}" inside your destination. Keep them there, or put them in their normal places with the other files?`;
+    $("#probTable").innerHTML = "<tr><th>File</th><th>What is wrong</th><th>What was done</th></tr>" + job.records.filter(r => r.isProblem).map(r => `<tr><td>${esc(r.name)}</td><td class=wrap>${esc(r.problem)}</td><td class=wrap>${esc(r.fix)}</td></tr>`).join("");
+    const done = v => { d.close(); res(v); };
+    $("#probKeep").onclick = () => done(true); $("#probPut").onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(true); };
+    d.showModal();
+  });
+}
+async function resolveProblems(job, keep) {
+  if (keep) {
+    try { const pd = await S.dstRoot.getDirectoryHandle(PROBLEM_DIR); const w = await (await pd.getFileHandle("READ ME.txt", { create: true })).createWritable();
+      await w.write("The files in this folder had problems while they were being rescued from the old drive.\r\nEverything that could be read was saved, but these files may be incomplete or may not open.\r\n\r\nThe rescue report (the .csv file next to this folder) says what was wrong with each file and what was done.\r\nTip: open each file in the app it belongs to - Word, Excel, Photoshop and others can often repair their own files.\r\n"); await w.close(); } catch { }
+    log(`Kept the files with problems separate, in "${PROBLEM_DIR}".`); return;
+  }
+  const cache = new Map(); let moved = 0;
+  for (const r of job.records) {
+    if (!r.isProblem || !r.where.startsWith(PROBLEM_DIR + "/")) continue;
+    try {
+      const pdir = await getDir(S.dstRoot, [PROBLEM_DIR, ...r.dirParts], cache);
+      const src = await pdir.getFileHandle(r.name);
+      const dir = await getDir(S.dstRoot, r.dirParts, cache);
+      let name = r.name;
+      if (await existingSize(S.dstRoot, r.dirParts, name) >= 0) { const i = name.lastIndexOf("."); name = i > 0 ? name.slice(0, i) + " (damaged copy)" + name.slice(i) : name + " (damaged copy)"; }
+      await copyStream(src, dir, name); await pdir.removeEntry(r.name);
+      r.where = [...r.dirParts, name].join("/"); moved++;
+    } catch (e) { log(`Could not move ${r.where} - ${e.message}`); }
+  }
+  // remove the now-empty problem folders
+  const prune = async (h) => { let empty = true; for await (const [n, c] of h.entries()) { if (c.kind === "directory" && await prune(c)) await h.removeEntry(n); else empty = false; } return empty; };
+  try { const pd = await S.dstRoot.getDirectoryHandle(PROBLEM_DIR); if (await prune(pd)) await S.dstRoot.removeEntry(PROBLEM_DIR); } catch { }
+  log(`Put ${moved} files with problems back with the other files.`);
+}
+async function writeReport(job) {
+  if (!job.records.length) return;
+  const csv = s => { s = String(s ?? ""); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = ["Result,Original file,Saved as,Size (bytes),Size,Original date modified,Unreadable bytes,Problem,What was done,CRC-32"];
+  for (const r of job.records) lines.push([r.done ? r.status : "Not copied (stopped before this file)", r.src, r.where, r.size, fmtSize(r.size || 0), r.mod ? fmtDate(r.mod) : "", r.bad || 0, r.problem, r.fix, r.crc].map(csv).join(","));
+  const d = job.started, two = n => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}`;
+  job.reportName = `Rescue report ${stamp}.csv`;
+  let w = await (await S.dstRoot.getFileHandle(job.reportName, { create: true })).createWritable();
+  await w.write("﻿" + lines.join("\r\n")); await w.close();
+  w = await (await S.dstRoot.getFileHandle(`Rescue log ${stamp}.txt`, { create: true })).createWritable();
+  await w.write(logLines.join("\r\n")); await w.close();
+}
+function setBusy(b) {
+  ["#pickSrc", "#pickDst", "#healthBtn"].forEach(s => $(s).disabled = b);
+  $("#tree").style.pointerEvents = b ? "none" : ""; $("#tree").style.opacity = b ? .6 : 1;
+  $("#stopBtn").disabled = !b; $("#startBtn").disabled = b;
+  if (!b) { updateSelInfo(); $("#healthBtn").disabled = !(S.scan && S.scan.done && S.scan.result.files.length); }
+}
+$("#startBtn").onclick = startRescue;
+$("#stopBtn").onclick = () => { if (S.job && !S.job.done) { S.job.stop = true; $("#status").textContent = "Stopping after the current file..."; } };
+window.addEventListener("beforeunload", e => { if (S.job && !S.job.done) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ============================================================ optional AI features */
+const MODELS = {
+  "claude-opus-5-5": { name: "Claude Opus 5.5 - best answers ($4 in / $20 out per million tokens)", in: 4, out: 20 },
+  "claude-sonnet-5-5": { name: "Claude Sonnet 5.5 - cheaper ($2 in / $10 out per million tokens)", in: 2, out: 10 },
+  "claude-haiku-5-5": { name: "Claude Haiku 5.5 - cheapest ($0.10 in / $0.50 out per million tokens)", in: 0.10, out: 0.50 },
+};
+const MAX_OUT = 16000;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
+function loadAi() {
+  try { const c = JSON.parse(store.get("fileRescue.ai") || store.get("folderRescue.ai") || "{}"); Object.assign(S.ai, { on: !!c.on, model: MODELS[c.model] ? c.model : S.ai.model, effort: ["low", "medium", "high"].includes(c.effort) ? c.effort : S.ai.effort }); } catch { }
+  const k = (store.get("fileRescue.aiKey") || store.get("folderRescue.aiKey")); if (k) { S.ai.key = k; S.ai.remember = true; }
+  applyAi();
+}
+function applyAi() {
+  $("#aiPill").hidden = !S.ai.on; $("#aiPlanBtn").hidden = !S.ai.on; $("#aiDiagBtn").hidden = !S.ai.on;
+  const out = $("#aiOut");
+  if (S.ai.on && out.dataset.answer !== "1") out.textContent = S.ai.key
+    ? `AI help is on (model: ${S.ai.model}, effort: ${S.ai.effort}).\n\nClick a folder on the left, then use "Ask AI what to save first". After a damage check or a rescue, use "Ask AI about damaged files". Answers appear here.`
+    : 'AI help is on, but no API key is set yet. Open "AI settings" to add one.';
+}
+const fmtCost = usd => usd < 0.005 ? "less than $0.01" : "$" + usd.toFixed(2);
+$("#aiModel").innerHTML = Object.entries(MODELS).map(([id, m]) => `<option value="${id}">${esc(m.name)}</option>`).join("");
+$("#aiSettingsBtn").onclick = () => {
+  $("#aiOn").checked = S.ai.on; $("#aiKey").value = S.ai.key; $("#aiRemember").checked = S.ai.remember; $("#aiModel").value = S.ai.model; $("#aiEffort").value = S.ai.effort;
+  $("#aiSetDlg").showModal();
+};
+$("#aiSetCancel").onclick = () => $("#aiSetDlg").close();
+$("#aiSetSave").onclick = () => {
+  Object.assign(S.ai, { on: $("#aiOn").checked, key: $("#aiKey").value.trim(), remember: $("#aiRemember").checked, model: $("#aiModel").value, effort: $("#aiEffort").value });
+  store.set("fileRescue.ai", JSON.stringify({ on: S.ai.on, model: S.ai.model, effort: S.ai.effort }));
+  store.set("fileRescue.aiKey", S.ai.remember && S.ai.key ? S.ai.key : null);
+  $("#aiSetDlg").close(); applyAi();
+};
+
+async function claude(path, body, beta) {
+  const headers = { "content-type": "application/json", "x-api-key": S.ai.key, "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" };
+  if (beta) headers["anthropic-beta"] = beta;
+  let res;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { res = await fetch("https://api.anthropic.com" + path, { method: "POST", headers, body: JSON.stringify(body) }); }
+    catch (e) { throw Object.assign(new Error("Couldn't reach the Claude API. AI features need the internet; everything else works offline."), { network: true }); }
+    if (![429, 529].includes(res.status) && res.status < 500) break;
+    await sleep(4000 * (attempt + 1));
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(`The Claude API answered with error ${res.status}: ${data?.error?.message || res.statusText}`), { status: res.status });
+  return data;
+}
+
+function confirmAi(info) {
+  return new Promise(res => {
+    const p = MODELS[S.ai.model];
+    const inCost = info.inTok * p.in / 1e6, lo = inCost + info.lo * p.out / 1e6, hi = inCost + info.hi * p.out / 1e6, max = inCost + MAX_OUT * p.out / 1e6;
+    $("#aiConfirmKv").innerHTML = [
+      ["Request", info.title], ["Model", `${S.ai.model} (effort: ${S.ai.effort})`],
+      ["Input", `${info.inTok.toLocaleString()} tokens (${info.exact ? "exact count from Anthropic" : "estimate - the exact count was not available"})`],
+      ["Output", `usually ${info.lo.toLocaleString()} - ${info.hi.toLocaleString()} tokens (includes Claude's thinking), never more than ${MAX_OUT.toLocaleString()}`],
+      ["Cost", `usually ${fmtCost(lo)} - ${fmtCost(hi)}  |  at most ${fmtCost(max)}`],
+      ["Sent to", "Anthropic (api.anthropic.com) over the internet. Only the text below is sent."]
+    ].map(([k, v]) => `<b>${k}</b><span>${esc(v)}</span>`).join("");
+    $("#aiConfirmPreview").textContent = "[Instructions for Claude]\n" + info.system + "\n\n[Your data]\n" + info.text;
+    const d = $("#aiConfirmDlg"), done = v => { d.close(); res(v); };
+    $("#aiConfirmYes").onclick = () => done(true); $("#aiConfirmNo").onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+
+let aiBusy = false;
+async function runAi(title, system, text, lo, hi) {
+  if (aiBusy) { await message("An AI request is already running. Please wait for it to finish."); return; }
+  if (!S.ai.key) { await message("Add your Claude API key in AI settings first."); $("#aiSettingsBtn").click(); return; }
+  aiBusy = true; $("#aiPlanBtn").disabled = $("#aiDiagBtn").disabled = true;
+  const info = $("#healthInfo"); info.style.color = ""; info.textContent = "AI: counting tokens...";
+  try {
+    const msgs = [{ role: "user", content: text }];
+    let inTok = Math.ceil((system.length + text.length) / 3.5) + 20, exact = false;
+    try { inTok = (await claude("/v1/messages/count_tokens", { model: S.ai.model, system, messages: msgs })).input_tokens; exact = true; }
+    catch (e) { if (e.network || e.status === 401 || e.status === 403) throw e; }
+    if (!await confirmAi({ title, system, text, inTok, exact, lo, hi })) { info.textContent = "AI request cancelled - nothing was sent."; return; }
+    info.textContent = "AI: Claude is working on it (usually under a minute)...";
+    const body = { model: S.ai.model, max_tokens: MAX_OUT, system, messages: msgs, output_config: { effort: S.ai.effort } };
+    let beta = "";
+    if (S.ai.model !== "claude-haiku-5-5") { body.fallbacks = "default"; beta = "server-side-fallback-2026-07-01"; }
+    const r = await claude("/v1/messages", body, beta);
+    let answer = (r.content || []).filter(b => b.type === "text").map(b => b.text).join("\n");
+    if (r.stop_reason === "refusal") answer = "Claude declined to answer this request.";
+    else if (r.stop_reason === "max_tokens") answer += "\n\n[The answer was cut off because it reached the length limit.]";
+    const price = Object.entries(MODELS).find(([id]) => String(r.model).startsWith(id))?.[1] || MODELS[S.ai.model];
+    const cost = (r.usage.input_tokens * price.in + r.usage.output_tokens * price.out) / 1e6;
+    const out = $("#aiOut"); out.dataset.answer = "1";
+    out.innerHTML = `<div class="meta"><b>${esc(title)}</b> - ${new Date().toLocaleString()}<br>Answered by ${esc(r.model)} | ${r.usage.input_tokens.toLocaleString()} input + ${r.usage.output_tokens.toLocaleString()} output tokens | cost about ${fmtCost(cost)}</div>` + mdLite(answer);
+    showTab("ai");
+    info.textContent = `AI answer ready in the "AI advice" tab (cost about ${fmtCost(cost)}).`; info.style.color = "var(--ai)";
+  } catch (e) {
+    info.textContent = "AI request did not complete.";
+    await message(e.status === 401 || e.status === 403 ? "Your Claude API key was not accepted.\n\n" + e.message + "\n\nCheck the key in AI settings." : e.message);
+  } finally { aiBusy = false; $("#aiPlanBtn").disabled = $("#aiDiagBtn").disabled = false; }
+}
+function mdLite(t) {
+  return esc(t).replace(/^#{1,2} (.*)$/gm, "<h3>$1</h3>").replace(/^#{3,6} (.*)$/gm, "<h4>$1</h4>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n(?=<h[34]>)/g, "").replace(/(<\/h[34]>)\n/g, "$1");
+}
+
+const PLAN_SYSTEM = `You help someone rescue files from a failing hard drive. The drive may stop working at any time, and the destination has limited free space, so the order of copying matters.
+You get a summary of one folder: its sub-folders with file counts, sizes, newest change date, main file types and a few example file names.
+Based only on that summary, write:
+1. Rescue first - folders that look personal and irreplaceable (own documents, photos, projects, study or work files), most important first, with a one-line reason each.
+2. Rescue next - useful but less critical.
+3. Probably safe to skip - things that can be re-downloaded or reinstalled (installers, programs, games, caches, temporary files), with the reason.
+4. Space check - whether "Rescue first" fits in the free space given, and what to drop if not.
+Use plain, friendly language for a non-technical reader and keep it short. Use folder names exactly as given. When the summary doesn't show enough to judge a folder, say so instead of guessing.`;
+const DIAG_SYSTEM = `You are a data-recovery expert helping a non-technical person whose old hard drive is failing.
+A rescue tool has already copied their files off the drive. Below are the files it found damaged: for each one you get the name, size, the problem the tool detected, what the tool already did, and the first bytes of the file (as hex and as readable text).
+For each file, in a few plain sentences: what probably happened, how likely it is that more can be recovered, and concrete next steps using free tools or the file's own app (for example Word or Excel "Open and Repair", 7-Zip, a photo editor), always working on a copy. If the first bytes show the file is really a different type than its name says, point that out.
+Finish with a short summary of which files are worth trying to repair first. Don't claim more than the data supports.`;
+
+$("#aiPlanBtn").onclick = () => {
+  const sc = S.scan;
+  if (!sc || !sc.done || !sc.result.files.length) { message("Click a folder name on the left first and wait until its details appear. The AI looks at that folder."); return; }
+  const groups = new Map();
+  for (const f of sc.result.files) {
+    const top = f.rel.includes("/") ? f.rel.split("/")[0] : "(files directly in this folder)";
+    const g = groups.get(top) || { name: top, n: 0, b: 0, newest: null, ext: new Map(), samples: [] };
+    g.n++; g.b += f.size; if (!g.newest || f.mod > g.newest) g.newest = f.mod; if (g.samples.length < 6) g.samples.push(f.name);
+    const e = f.ext ? f.ext.slice(1) : "none"; g.ext.set(e, (g.ext.get(e) || 0) + f.size); groups.set(top, g);
+  }
+  const list = [...groups.values()].sort((a, b) => b.b - a.b);
+  const total = sc.result.files.reduce((s, f) => s + f.size, 0);
+  const L = [`Folder being rescued: ${nodePath(sc.node)}`, `Total: ${sc.result.files.length.toLocaleString()} files, ${fmtSize(total)}`, "", "Sub-folders, largest first (name | files | size | newest change | main types | example names):"];
+  list.slice(0, 150).forEach(g => {
+    const types = [...g.ext.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e, b]) => `${e} ${fmtSize(b)}`).join(", ");
+    L.push(`- ${g.name} | ${g.n.toLocaleString()} | ${fmtSize(g.b)} | ${g.newest && g.newest.getFullYear() > 1980 ? g.newest.toISOString().slice(0, 7) : "-"} | ${types} | ${g.samples.join("; ")}`);
+  });
+  if (list.length > 150) L.push(`...and ${list.length - 150} smaller folders (${fmtSize(list.slice(150).reduce((s, g) => s + g.b, 0))} in total) not listed.`);
+  runAi("What to save first", PLAN_SYSTEM, L.join("\n"), 800, 3000);
+};
+
+function peekText(u8) {
+  const hex = [...u8.slice(0, 32)].map((b, i) => b.toString(16).toUpperCase().padStart(2, "0") + (i % 2 ? " " : "")).join("").trim();
+  const runs = []; let run = "";
+  for (let i = 0; i <= u8.length; i++) {
+    const b = i < u8.length ? u8[i] : 0;
+    if (b >= 32 && b < 127) { run += String.fromCharCode(b); continue; }
+    if (run.length >= 5 && (run.match(/[A-Za-z]/g) || []).length * 2 >= run.length) runs.push(run.trim());
+    run = "";
+  }
+  return { hex, text: runs.join(" | ").slice(0, 160) };
+}
+$("#aiDiagBtn").onclick = async () => {
+  const items = [];
+  if (S.job && S.job.done) for (const r of S.job.records) {
+    if (!(r.isProblem || r.status === "Failed")) continue;
+    let fh = null;
+    if (r.isProblem && r.where) { try { let h = S.dstRoot; const parts = r.where.split("/"); const n = parts.pop(); for (const p of parts) h = await h.getDirectoryHandle(p); fh = await h.getFileHandle(n); } catch { } }
+    items.push({ name: r.name || r.src, size: r.size, problem: r.problem, fix: r.fix, fh });
+  }
+  if (!items.length && S.health && S.health.done) for (const f of S.scan.result.files) if (f.health.startsWith("Damaged")) items.push({ name: f.name, size: f.size, problem: f.detail, fix: "Not copied yet", fh: f.fh });
+  if (!items.length) { message('There are no damaged files to explain yet. Run "Check these files for damage" on a folder, or do a rescue first.'); return; }
+  const L = []; let n = 0;
+  for (const it of items) {
+    if (n >= 40) { L.push(`...and ${items.length - 40} more damaged files not included.`); break; }
+    n++; L.push(`File ${n}: ${it.name} (${fmtSize(it.size)})`, `  Problem found: ${it.problem}`);
+    if (it.fix) L.push(`  Already done: ${it.fix}`);
+    if (it.fh) { try { const u8 = new Uint8Array(await (await it.fh.getFile()).slice(0, 4096).arrayBuffer()); const p = peekText(u8); if (p.hex) L.push(`  First bytes (hex): ${p.hex}`); if (p.text) L.push(`  Readable text near the start: ${p.text}`); } catch { } }
+    L.push("");
+  }
+  runAi(`Explain ${n} damaged file(s)`, DIAG_SYSTEM, L.join("\n").trim(), 300 + 120 * n, Math.min(MAX_OUT, 1500 + 300 * n));
+};
+
+/* ============================================================ start-up */
+if (!window.showDirectoryPicker) { $("#unsupported").hidden = false; $("#pickSrc").disabled = $("#pickDst").disabled = true; }
+loadAi();
+// Hook for automated testing with the browser's private storage (no real disk access needed).
+window.__fileRescueTest = { useSource, useDest, state: S, startRescue, showDetails, check };
+</script>
+</body>
+</html>

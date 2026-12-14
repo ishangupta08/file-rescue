@@ -1,0 +1,99 @@
+<Window
+    x:Class="FileRescue.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="File Rescue">
+
+    <Grid x:Name="RootGrid" Background="{StaticResource PaperBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="264" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Navigation rail (graphite) ===== -->
+        <Grid Background="{StaticResource ForestBrush}" Padding="20,16,20,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="Brand" Orientation="Horizontal" Spacing="12" Margin="0,16,0,32">
+                <Image x:Name="LogoImage" Width="40" Height="40" />
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="File Rescue" FontSize="16" FontWeight="Medium" Foreground="White" />
+                    <TextBlock Text="Save files from a failing drive" FontSize="12" Foreground="{StaticResource RailTextBrush}" TextWrapping="Wrap" MaxWidth="160" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel x:Name="Steps" Grid.Row="1" Spacing="0" />
+            <StackPanel Grid.Row="2" Spacing="10">
+                <Border Background="#262C29" CornerRadius="4" Padding="10,4" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource SageBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="Works offline" FontSize="12" Foreground="{StaticResource SageBrush}" />
+                    </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock x:Name="AiStateText" FontSize="12" Foreground="{StaticResource RailTextBrush}" VerticalAlignment="Center" />
+                    <HyperlinkButton Content="Settings" Padding="0" FontSize="12" Foreground="{StaticResource SageBrush}" Click="AiSettings_Click" />
+                </StackPanel>
+                <!-- Theme switch: full rail width, three equal parts. Each part has an icon and a word. -->
+                <Grid x:Name="ThemeSeg" ColumnSpacing="2" Padding="2" BorderBrush="{StaticResource RailTextBrush}" BorderThickness="1" CornerRadius="6" AutomationProperties.Name="Colour theme">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Tag="system" Style="{StaticResource SegButton}" Click="Theme_Click" AutomationProperties.Name="System theme">
+                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE7F4;" FontSize="13" /><TextBlock Text="System" /></StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Tag="light" Style="{StaticResource SegButton}" Click="Theme_Click" AutomationProperties.Name="Light theme">
+                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE706;" FontSize="13" /><TextBlock Text="Light" /></StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Tag="dark" Style="{StaticResource SegButton}" Click="Theme_Click" AutomationProperties.Name="Dark theme">
+                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE708;" FontSize="13" /><TextBlock Text="Dark" /></StackPanel>
+                    </Button>
+                </Grid>
+                <HyperlinkButton x:Name="AboutLink" Content="How it keeps your files safe" Padding="0" FontSize="12" Foreground="{StaticResource RailTextBrush}" Click="About_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== Content ===== -->
+        <Grid Grid.Column="1" Padding="36,24,36,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border x:Name="DragBar" Background="Transparent" Margin="0,-24,-36,0" />
+            <StackPanel Grid.Row="1" Margin="0,0,0,20">
+                <TextBlock x:Name="PageTitle" Style="{StaticResource HeadlineText}" />
+                <TextBlock x:Name="PageSub" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+            </StackPanel>
+            <ContentPresenter x:Name="PageHost" Grid.Row="2">
+                <ContentPresenter.ContentTransitions>
+                    <TransitionCollection>
+                        <EntranceThemeTransition FromHorizontalOffset="24" FromVerticalOffset="0" />
+                    </TransitionCollection>
+                </ContentPresenter.ContentTransitions>
+            </ContentPresenter>
+            <Grid Grid.Row="3" Margin="0,16,0,0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BackButton" Content="Back" Style="{StaticResource TertiaryButton}" Click="Back_Click" />
+                <TextBlock x:Name="FooterText" Grid.Column="1" Style="{StaticResource MutedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <Button x:Name="NextButton" Grid.Column="2" Content="Next" Style="{StaticResource PrimaryButton}" Click="Next_Click" />
+            </Grid>
+        </Grid>
+
+        <!-- ===== Snackbar: short confirmations slide up from the bottom ===== -->
+        <InfoBar x:Name="Snackbar" Grid.Column="1" IsOpen="False" IsClosable="True" Severity="Informational"
+                 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84" MaxWidth="640">
+            <InfoBar.Transitions>
+                <TransitionCollection>
+                    <EntranceThemeTransition FromVerticalOffset="40" />
+                </TransitionCollection>
+            </InfoBar.Transitions>
+        </InfoBar>
+    </Grid>
+</Window>

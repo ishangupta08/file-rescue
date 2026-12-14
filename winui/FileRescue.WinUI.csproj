@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- File Rescue - WinUI 3 desktop app. Shares the copy engine (..\RescueEngine.cs) with the
+       WinForms .exe and the PowerShell window. Build:  dotnet build -c Release   (see ..\.claude\skills) -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>FileRescue.WinUI</RootNamespace>
+    <AssemblyName>FileRescue</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <Platform>x64</Platform>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- a plain folder app (no installer, no Store); the Windows App SDK is bundled so it runs on any PC offline -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- the shared engine is old-style C# 5 and uses HttpWebRequest for the optional AI calls -->
+    <NoWarn>$(NoWarn);SYSLIB0014;CS0618;CA1416;CS0420</NoWarn>
+    <Version>2.1.0</Version>
+    <Product>File Rescue</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\RescueEngine.cs" Link="Engine\RescueEngine.cs" />
+    <Content Include="app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" />  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.*" />
+  </ItemGroup>
+</Project>
