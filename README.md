@@ -12,6 +12,10 @@ A dying drive gets worse every time it struggles over a bad area, so File Rescue
 - **Shows disk health (SMART).** It shows each disk's own health report, like CrystalDiskInfo does: Good, Caution or Bad, temperature, power-on hours, and reallocated, pending and uncorrectable sectors. USB disks need administrator rights for this. The app asks first.
 - **Optional AI help.** It can ask Claude which folders to save first, or explain damaged files. This is off by default, uses your own API key (stored encrypted with Windows DPAPI), and shows you exactly what will be sent before sending anything.
 
+## Download
+
+Get `FileRescue-win-x64.zip` from the [latest release](https://github.com/ishangupta08/file-rescue/releases/latest), unzip it to a healthy drive, and run `FileRescue.exe`. It needs Windows 10 or 11 (64-bit). Nothing else to install.
+
 ## The three versions
 
 | Version | Where | Run it |
