@@ -6,6 +6,8 @@ It works offline, costs nothing, and has no file-size or recovery limit.
 
 **[Download File Rescue for Windows](https://github.com/ishangupta08/file-rescue/releases/latest)** (64-bit Windows 10 or 11, no install)
 
+![File Rescue copying files from a failing hard drive: it reads slowly around a damaged spot, shows how much couldn't be read, and lists the files already saved and checked](docs/rescue-in-progress.png)
+
 ## What happens when you run it
 
 1. Pick the failing drive (or one folder on it).
@@ -13,6 +15,8 @@ It works offline, costs nothing, and has no file-size or recovery limit.
 3. Press Start. The easy files are copied first, while the drive still works.
 4. Files that hit bad spots are set aside and tried again at the end, carrying on from where each one stopped.
 5. When it's done, you get a list of every file with a problem and what happened to it.
+
+![Choosing what to save: each drive shows its free space and S.M.A.R.T. health, and the folder panel flags long paths and file names Windows can't use](docs/choose-what-to-save.png)
 
 ## Key features
 
